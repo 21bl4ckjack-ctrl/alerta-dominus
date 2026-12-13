@@ -1,0 +1,42 @@
+name: Monitor Dominus Formidulosus
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-price:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar requests y revisar precio
+        run: |
+          pip install requests
+          python3 -c '
+          import requests
+
+          ITEM_ID = "4255053867"
+          PRECIO_OBJETIVO = 149999
+          WEBHOOK_URL = "https://discord.com/api/webhooks/1581483039161323580/26DJne2nS0UOi8zpEhFvv83tAsFJ5ACvkN77-IB0jANEq91skA1rZd48pWZAJqhez5_w"
+
+          resp = requests.get("https://www.rolimons.com/itemapi/itemdetails", timeout=10).json()
+          item = resp.get("items", {}).get(ITEM_ID)
+          cat = requests.get(f"https://economy.roblox.com/v2/assets/{ITEM_ID}/details", timeout=10).json()
+          precio = cat.get("LowestResalePrice")
+
+          print(f"Precio actual: {precio}")
+          if precio and precio <= PRECIO_OBJETIVO:
+              requests.post(WEBHOOK_URL, json={
+                  "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
+                  "embeds": [{
+                      "title": "Dominus Formidulosus",
+                      "url": f"https://www.roblox.com/catalog/{ITEM_ID}/Dominus-Formidulosus",
+                      "color": 5763719,
+                      "fields": [
+                          {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
+                          {"name": "🎯 Alerta", "value": "< 150,000 Robux", "inline": True},
+                          {"name": "📊 RAP / Valor", "value": f"{item[2]:,} / {item[3]:,}", "inline": False}
+                      ]
+                  }]
+              })
+          '
