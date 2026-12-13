@@ -19,12 +19,20 @@ jobs:
           PRECIO_OBJETIVO = 149999
           WEBHOOK_URL = "https://discord.com/api/webhooks/1581483039161323580/26DJne2nS0UOi8zpEhFvv83tAsFJ5ACvkN77-IB0jANEq91skA1rZd48pWZAJqhez5_w"
 
-          resp = requests.get("https://www.rolimons.com/itemapi/itemdetails", timeout=10).json()
+          headers = {"User-Agent": "Mozilla/5.0"}
+          resp = requests.get("https://www.rolimons.com/itemapi/itemdetails", headers=headers, timeout=15).json()
           item = resp.get("items", {}).get(ITEM_ID)
-          cat = requests.get(f"https://economy.roblox.com/v2/assets/{ITEM_ID}/details", timeout=10).json()
-          precio = cat.get("LowestResalePrice")
 
+          # En Rolimons: item[2] = RAP, item[3] = Value, item[4] = Default Price, item[5] = Best Price
+          precio = item[5] if (item and len(item) > 5 and item[5] > 0) else None
+
+          if not precio:
+              cat = requests.get(f"https://economy.roblox.com/v2/assets/{ITEM_ID}/details", headers=headers, timeout=15).json()
+              precio = cat.get("LowestResalePrice")
+
+          print(f"Datos Rolimons: {item}")
           print(f"Precio actual: {precio}")
+
           if precio and precio <= PRECIO_OBJETIVO:
               requests.post(WEBHOOK_URL, json={
                   "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
