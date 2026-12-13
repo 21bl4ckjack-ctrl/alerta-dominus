@@ -13,27 +13,41 @@ jobs:
         run: |
           pip install requests
           python3 -c '
+          import re
           import requests
 
           ITEM_ID = "4255053867"
           PRECIO_OBJETIVO = 149999
           WEBHOOK_URL = "https://discord.com/api/webhooks/1581483039161323580/26DJne2nS0UOi8zpEhFvv83tAsFJ5ACvkN77-IB0jANEq91skA1rZd48pWZAJqhez5_w"
+          HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-          headers = {"User-Agent": "Mozilla/5.0"}
-          resp = requests.get("https://www.rolimons.com/itemapi/itemdetails", headers=headers, timeout=15).json()
-          item = resp.get("items", {}).get(ITEM_ID)
+          precio = None
 
-          # En Rolimons: item[2] = RAP, item[3] = Value, item[4] = Default Price, item[5] = Best Price
-          precio = item[5] if (item and len(item) > 5 and item[5] > 0) else None
+          # 1. API oficial del catalogo de Roblox
+          try:
+              cat = requests.get(
+                  f"https://catalog.roblox.com/v1/catalog/items/{ITEM_ID}/details?itemType=Asset",
+                  headers=HEADERS,
+                  timeout=15
+              ).json()
+              precio = cat.get("lowestPrice") or cat.get("lowestResalePrice")
+          except Exception as e:
+              print("Error Roblox Catalog:", e)
 
+          # 2. Respaldo: best_price directo de la pagina del item en Rolimons
           if not precio:
-              cat = requests.get(f"https://economy.roblox.com/v2/assets/{ITEM_ID}/details", headers=headers, timeout=15).json()
-              precio = cat.get("LowestResalePrice")
+              try:
+                  html = requests.get(f"https://www.rolimons.com/item/{ITEM_ID}", headers=HEADERS, timeout=15).text
+                  match = re.search("\"best_price\"\\s*:\\s*(\\d+)", html)
+                  if match:
+                      precio = int(match.group(1))
+              except Exception as e:
+                  print("Error Rolimons:", e)
 
-          print(f"Datos Rolimons: {item}")
-          print(f"Precio actual: {precio}")
+          print(f"Precio actual real: {precio}")
 
-          if precio and precio <= PRECIO_OBJETIVO:
+          # Solo avisa si es un precio valido (> 1000) y menor a 150,000
+          if precio and 1000 < precio <= PRECIO_OBJETIVO:
               requests.post(WEBHOOK_URL, json={
                   "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
                   "embeds": [{
@@ -42,8 +56,7 @@ jobs:
                       "color": 5763719,
                       "fields": [
                           {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
-                          {"name": "🎯 Alerta", "value": "< 150,000 Robux", "inline": True},
-                          {"name": "📊 RAP / Valor", "value": f"{item[2]:,} / {item[3]:,}", "inline": False}
+                          {"name": "🎯 Alerta", "value": "< 150,000 Robux", "inline": True}
                       ]
                   }]
               })
