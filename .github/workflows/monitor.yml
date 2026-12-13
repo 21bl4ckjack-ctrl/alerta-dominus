@@ -17,7 +17,7 @@ jobs:
           import requests
 
           ITEM_ID = "4255053867"
-          PRECIO_OBJETIVO = 149999
+          PRECIO_OBJETIVO = 200000
           WEBHOOK_URL = "https://discord.com/api/webhooks/1581483039161323580/26DJne2nS0UOi8zpEhFvv83tAsFJ5ACvkN77-IB0jANEq91skA1rZd48pWZAJqhez5_w"
           HEADERS = {"User-Agent": "Mozilla/5.0"}
 
