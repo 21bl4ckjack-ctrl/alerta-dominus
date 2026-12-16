@@ -19,7 +19,7 @@ jobs:
           import os, re, time, requests
 
           ITEM_ID = "4255053867"
-          PRECIO_OBJETIVO = 149999
+          PRECIO_OBJETIVO = 135999
           WEBHOOK_URL = os.environ["WEBHOOK_URL"]
           HEADERS = {"User-Agent": "Mozilla/5.0"}
 
