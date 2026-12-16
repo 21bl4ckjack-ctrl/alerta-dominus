@@ -53,7 +53,7 @@ jobs:
               if not precio:
                   try:
                       html = requests.get(f"https://www.rolimons.com/item/{item_id}", headers=HEADERS, timeout=10).text
-                      match = re.search("\"best_price\"\\s*:\\s*(\\d+)", html)
+                      match = re.search(r"\"best_price\"\s*:\s*(\d+)", html)
                       if match:
                           precio = int(match.group(1))
                   except Exception:
@@ -67,15 +67,18 @@ jobs:
               alerta_enviada = False
 
               for item in ITEMS:
-                  precio = obtener_precio(item["id"])
-                  print(f"{item[\"nombre\"]} ({item[\"id\"]}) - Precio actual: {precio}", flush=True)
+                  item_id = item["id"]
+                  nombre = item["nombre"]
+                  slug = item["slug"]
+                  precio = obtener_precio(item_id)
+                  print(f"{nombre} ({item_id}) - Precio actual: {precio}", flush=True)
 
                   if precio and 1000 < precio <= item["objetivo"]:
                       requests.post(WEBHOOK_URL, json={
                           "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
                           "embeds": [{
-                              "title": item["nombre"],
-                              "url": f"https://www.roblox.com/catalog/{item[\"id\"]}/{item[\"slug\"]}",
+                              "title": nombre,
+                              "url": f"https://www.roblox.com/catalog/{item_id}/{slug}",
                               "color": 5763719,
                               "fields": [
                                   {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
