@@ -18,18 +18,31 @@ jobs:
           python3 -c '
           import os, re, time, requests
 
-          ITEM_ID = "4255053867"
-          PRECIO_OBJETIVO = 135999
+          ITEMS = [
+              {
+                  "id": "4255053867",
+                  "nombre": "Dominus Formidulosus",
+                  "slug": "Dominus-Formidulosus",
+                  "objetivo": 135999,
+                  "texto_alerta": "< 136,000 Robux",
+              },
+              {
+                  "id": "6550129",
+                  "nombre": "Scissors",
+                  "slug": "Scissors",
+                  "objetivo": 135999,
+                  "texto_alerta": "< 136,000 Robux",
+              },
+          ]
+
           WEBHOOK_URL = os.environ["WEBHOOK_URL"]
           HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-          inicio = time.time()
-          # Revisa cada 15 segundos durante 50 minutos seguidos
-          while time.time() - inicio < 3000:
+          def obtener_precio(item_id):
               precio = None
               try:
                   cat = requests.get(
-                      f"https://catalog.roblox.com/v1/catalog/items/{ITEM_ID}/details?itemType=Asset",
+                      f"https://catalog.roblox.com/v1/catalog/items/{item_id}/details?itemType=Asset",
                       headers=HEADERS,
                       timeout=10
                   ).json()
@@ -39,28 +52,40 @@ jobs:
 
               if not precio:
                   try:
-                      html = requests.get(f"https://www.rolimons.com/item/{ITEM_ID}", headers=HEADERS, timeout=10).text
+                      html = requests.get(f"https://www.rolimons.com/item/{item_id}", headers=HEADERS, timeout=10).text
                       match = re.search("\"best_price\"\\s*:\\s*(\\d+)", html)
                       if match:
                           precio = int(match.group(1))
                   except Exception:
                       pass
 
-              print(f"Precio actual: {precio}", flush=True)
+              return precio
 
-              if precio and 1000 < precio <= PRECIO_OBJETIVO:
-                  requests.post(WEBHOOK_URL, json={
-                      "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
-                      "embeds": [{
-                          "title": "Dominus Formidulosus",
-                          "url": f"https://www.roblox.com/catalog/{ITEM_ID}/Dominus-Formidulosus",
-                          "color": 5763719,
-                          "fields": [
-                              {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
-                              {"name": "🎯 Alerta", "value": "< 136,000 Robux", "inline": True}
-                          ]
-                      }]
-                  })
+          inicio = time.time()
+          # Revisa cada 15 segundos durante 50 minutos seguidos
+          while time.time() - inicio < 3000:
+              alerta_enviada = False
+
+              for item in ITEMS:
+                  precio = obtener_precio(item["id"])
+                  print(f"{item[\"nombre\"]} ({item[\"id\"]}) - Precio actual: {precio}", flush=True)
+
+                  if precio and 1000 < precio <= item["objetivo"]:
+                      requests.post(WEBHOOK_URL, json={
+                          "content": "@everyone 🚨 **¡BAJADA DE PRECIO DETECTADA!**",
+                          "embeds": [{
+                              "title": item["nombre"],
+                              "url": f"https://www.roblox.com/catalog/{item[\"id\"]}/{item[\"slug\"]}",
+                              "color": 5763719,
+                              "fields": [
+                                  {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
+                                  {"name": "🎯 Alerta", "value": item["texto_alerta"], "inline": True}
+                              ]
+                          }]
+                      })
+                      alerta_enviada = True
+
+              if alerta_enviada:
                   # Pausa de 45s tras enviar alerta para evitar spam cada 15s
                   time.sleep(45)
               else:
