@@ -57,7 +57,7 @@ jobs:
                           "color": 5763719,
                           "fields": [
                               {"name": "💰 Mejor Precio Actual", "value": f"**{precio:,} Robux**", "inline": True},
-                              {"name": "🎯 Alerta", "value": "< 150,000 Robux", "inline": True}
+                              {"name": "🎯 Alerta", "value": "< 136,000 Robux", "inline": True}
                           ]
                       }]
                   })
